@@ -1,0 +1,29 @@
+{
+  "seed": 55,
+  "glosa_enabled": true,
+  "scale": 1.2,
+  "penetration": 0.2,
+  "params": {
+    "activation_dist": 150.0,
+    "slowdown_sec": 0.5,
+    "api_url": "http://localhost:5050/api",
+    "api_timeout": 3.0,
+    "apply_actions": [
+      "DECELERATE_GLIDE"
+    ],
+    "min_eco_kmh": 35.0,
+    "safety_buffer_sec": null,
+    "max_lane_veh": null
+  },
+  "actions": {
+    "MAINTAIN": 186,
+    "CRUISE_GREEN": 1687,
+    "STOP_REQUIRED": 2517,
+    "DECELERATE_GLIDE": 466
+  },
+  "api_calls": 2702,
+  "api_errors": 0,
+  "requests": 4856,
+  "advised_vehicles": 245,
+  "end_time": 3892.0
+}

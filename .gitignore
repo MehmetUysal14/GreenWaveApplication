@@ -1,0 +1,36 @@
+# ---- Python ----
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# ---- .NET ----
+bin/
+obj/
+.vs/
+*.user
+
+# ---- Editör / işletim sistemi ----
+.vscode/
+.idea/
+desktop.ini
+Thumbs.db
+
+# ---- Araç telemetrisi (proje kodu değil) ----
+.github/modernize/
+**/.github/modernize/
+
+# ---- Büyük ve yeniden üretilebilir veri ----
+# Eğitim verisi (~190 MB): collect_data.py ile yeniden üretilir; GitHub 100 MB sınırını aşar
+actuated_spat_dataset.csv
+# convert_actuated.py'nin çıktısı, osm.sumocfg tarafından kullanılmıyor
+osm_actuated.net.xml
+
+# ---- SUMO'nun her koşuda yeniden yazdığı çıktılar ----
+/tripinfos.xml
+/stats.xml
+/edgeData.xml
+
+# ---- Deney çıktıları: ham XML'ler ignore, özet CSV'ler ve meta.json'lar commit edilir ----
+results*/*.xml

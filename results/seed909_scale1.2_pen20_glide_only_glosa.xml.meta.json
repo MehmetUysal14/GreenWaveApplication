@@ -1,0 +1,26 @@
+{
+  "seed": 909,
+  "glosa_enabled": true,
+  "scale": 1.2,
+  "penetration": 0.2,
+  "params": {
+    "activation_dist": 150.0,
+    "slowdown_sec": 0.5,
+    "api_url": "http://localhost:5050/api",
+    "api_timeout": 3.0,
+    "apply_actions": [
+      "DECELERATE_GLIDE"
+    ]
+  },
+  "actions": {
+    "STOP_REQUIRED": 3642,
+    "CRUISE_GREEN": 2299,
+    "MAINTAIN": 230,
+    "DECELERATE_GLIDE": 646
+  },
+  "api_calls": 3046,
+  "api_errors": 0,
+  "requests": 6817,
+  "advised_vehicles": 342,
+  "end_time": 3953.0
+}

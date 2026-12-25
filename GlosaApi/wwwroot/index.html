@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8" />
+    <title>GLOSA Canlı Trafik & Hız Önerisi Haritası</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body { margin: 0; font-family: system-ui, sans-serif; background: #111827; color: #f9fafb; }
+        #header { padding: 12px 20px; background: #1f2937; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #374151; }
+        #map { height: calc(100vh - 54px); width: 100%; }
+        .badge { padding: 4px 10px; border-radius: 6px; font-weight: 600; font-size: 13px; }
+        .glosa-on { background: #065f46; color: #6ee7b7; }
+        .glosa-off { background: #7f1d1d; color: #fca5a5; }
+    </style>
+</head>
+<body>
+    <div id="header">
+        <div><strong>GLOSA / SPaT Canlı İzleme</strong> | Simülasyon Zamanı: <span id="simTime">0</span>s</div>
+        <div>
+            Araç: <span id="vehCount">0</span> &nbsp;|&nbsp;
+            Mod: <span id="glosaMode" class="badge glosa-off">BEKLENİYOR</span>
+        </div>
+    </div>
+    <div id="map"></div>
+
+    <script>
+        const map = L.map('map').setView([37.8715, 32.4846], 15);
+        // API Key gerektirmeyen standart OpenStreetMap katmanı
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        let vehicleLayer = L.layerGroup().addTo(map);
+        let tlsLayer = L.layerGroup().addTo(map);
+        let centered = false;
+
+        function getVehicleColor(action) {
+            switch (action) {
+                case 'DECELERATE_GLIDE': return '#38bdf8'; // Mavi: Süzülme önerisi aktif
+                case 'CRUISE_GREEN':
+                case 'MAINTAIN': return '#22c55e';         // Yeşil: Durmadan geçiş
+                case 'STOP_REQUIRED': return '#ef4444';    // Kırmızı: Durma kaçınılmaz
+                default: return '#9ca3af';                 // Gri: GLOSA etki alanı dışı
+            }
+        }
+
+        async function pollState() {
+            try {
+                const res = await fetch('/api/simulation/state');
+                if (!res.ok) return;
+                const data = await res.json();
+
+                document.getElementById('simTime').innerText = data.simTime.toFixed(1);
+                document.getElementById('vehCount').innerText = data.vehicles.length;
+
+                const modeEl = document.getElementById('glosaMode');
+                modeEl.innerText = data.glosaEnabled ? 'GLOSA AKTİF' : 'BASELINE (GLOSA KAPALI)';
+                modeEl.className = 'badge ' + (data.glosaEnabled ? 'glosa-on' : 'glosa-off');
+
+                vehicleLayer.clearLayers();
+                tlsLayer.clearLayers();
+
+                if (!centered && data.trafficLights.length > 0) {
+                    map.setView([data.trafficLights[0].lat, data.trafficLights[0].lon], 16);
+                    centered = true;
+                }
+
+                data.trafficLights.forEach(tl => {
+                    L.circleMarker([tl.lat, tl.lon], {
+                        radius: 8, color: '#facc15', fillColor: '#eab308', fillOpacity: 0.9
+                    }).bindPopup(`<b>TLS:</b> ${tl.tlsId}<br><b>Faz:</b> ${tl.currentPhase}`).addTo(tlsLayer);
+                });
+
+                data.vehicles.forEach(v => {
+                    const color = getVehicleColor(v.advisoryAction);
+                    const recText = v.recommendedSpeedKmh != null ? `${v.recommendedSpeedKmh} km/h (${v.advisoryAction})` : 'Yok';
+                    L.circleMarker([v.lat, v.lon], {
+                        radius: 5, color: color, fillColor: color, fillOpacity: 0.85
+                    }).bindPopup(
+                        `<b>Araç:</b> ${v.vehicleId}<br>` +
+                        `<b>Mevcut Hız:</b> ${v.currentSpeedKmh} km/h<br>` +
+                        `<b>Öneri:</b> ${recText}<br>` +
+                        `<b>Tahmini Yeşil:</b> ${v.predictedTtgSec ?? '-'} sn`
+                    ).addTo(vehicleLayer);
+                });
+            } catch (e) { }
+        }
+
+        setInterval(pollState, 500);
+    </script>
+</body>
+</html>
