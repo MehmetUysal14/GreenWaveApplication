@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GreenWave Sürücü Asistanı</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root {
+    --bg:#0f1720; --card:#18222e; --text:#e8eef5; --muted:#8a9bb0;
+    --green:#2ecc71; --yellow:#f1c40f; --red:#e74c3c; --blue:#3498db; --line:#2a3a4d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .app { display:grid; grid-template-columns: 380px 1fr; height:100%; }
+  @media (max-width: 800px) { .app { grid-template-columns: 1fr; grid-template-rows: auto 45vh; } }
+  .panel { padding:14px; overflow:auto; border-right:1px solid var(--line); }
+  #map { height:100%; min-height:240px; }
+  h1 { font-size:16px; margin:0 0 10px; display:flex; justify-content:space-between; align-items:center; }
+  .badge { font-size:11px; padding:3px 8px; border-radius:99px; background:var(--line); color:var(--muted); }
+  .badge.on { background:#12432a; color:var(--green); }
+  .badge.off { background:#4a2020; color:#ff9b8f; }
+  .card { background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .row { display:flex; gap:8px; align-items:center; }
+  input { flex:1; background:#0f1720; border:1px solid var(--line); color:var(--text);
+    border-radius:8px; padding:8px 10px; font-size:14px; min-width:0; }
+  button { background:var(--blue); color:#fff; border:0; border-radius:8px; padding:8px 12px; font-size:14px; cursor:pointer; }
+  .light { display:flex; align-items:center; gap:12px; }
+  .dot { width:34px; height:34px; border-radius:50%; background:#3a4756; box-shadow:0 0 0 3px #0f1720 inset; flex:none; }
+  .dot.G { background:var(--green); } .dot.y { background:var(--yellow); } .dot.r { background:var(--red); }
+  .big { font-size:34px; font-weight:700; line-height:1; }
+  .unit { font-size:13px; color:var(--muted); font-weight:400; margin-left:4px; }
+  .label { font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .advice { border-left:6px solid var(--line); }
+  .advice.glide { border-color:var(--blue); } .advice.go { border-color:var(--green); } .advice.none { border-color:var(--line); }
+  .advice .title { font-size:19px; font-weight:700; margin-bottom:4px; }
+  .advice .hint { font-size:13px; color:var(--muted); }
+  canvas { width:100%; height:130px; display:block; }
+  .legend { font-size:11px; color:var(--muted); display:flex; gap:12px; margin-top:6px; }
+  .sw { display:inline-block; width:10px; height:3px; margin-right:4px; vertical-align:middle; }
+  .muted { color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="panel">
+    <h1>GreenWave <span id="mode" class="badge">bağlanıyor…</span></h1>
+
+    <div class="card">
+      <div class="label">Takip edilen araç</div>
+      <div class="row">
+        <input id="vehInput" placeholder="Araç kimliği (örn. 123) veya haritada bir araca tıkla">
+        <button id="vehBtn">Takip et</button>
+      </div>
+      <div id="vehStatus" class="muted" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <div class="label">Sıradaki ışık</div>
+      <div class="light">
+        <div id="dot" class="dot"></div>
+        <div>
+          <div class="big"><span id="dist">—</span><span class="unit">m</span></div>
+          <div id="lightTxt" class="muted">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="label">Hızın</div>
+        <div class="big"><span id="speed">—</span><span class="unit">km/h</span></div>
+      </div>
+      <div class="card">
+        <div class="label">Önerilen</div>
+        <div class="big"><span id="rec">—</span><span class="unit">km/h</span></div>
+      </div>
+    </div>
+
+    <div id="advice" class="card advice none">
+      <div id="advTitle" class="title">Araç seçilmedi</div>
+      <div id="advHint" class="hint">Bir araç kimliği gir veya haritada bir araca tıkla.</div>
+    </div>
+
+    <div class="card">
+      <div class="label">Son 2 dakika: hız ve öneri</div>
+      <canvas id="chart" width="600" height="260"></canvas>
+      <div class="legend">
+        <span><span class="sw" style="background:#e8eef5"></span>hızın</span>
+        <span><span class="sw" style="background:#3498db"></span>önerilen</span>
+      </div>
+    </div>
+    <div class="muted">Veriler simülasyondan gelir (SUMO, Konya merkez). Bu ekran gerçek bir sürücünün
+      GPS'ini kullanmaz; ışık durumu simülasyon sağlayıcısından alınır.</div>
+  </div>
+  <div id="map"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ---------- Saf yardımcılar (test edilebilir) ----------
+function haversineM(lat1, lon1, lat2, lon2) {
+  const R = 6371000, toR = Math.PI / 180;
+  const dLat = (lat2 - lat1) * toR, dLon = (lon2 - lon1) * toR;
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * toR) * Math.cos(lat2 * toR) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+function lightClass(ch) {
+  if (!ch) return '';
+  if (ch === 'G' || ch === 'g') return 'G';
+  if (ch === 'y' || ch === 'Y') return 'y';
+  return 'r';
+}
+
+function describeAdvice(v) {
+  if (!v) return { cls: 'none', title: 'Araç seçilmedi', hint: 'Bir araç kimliği gir veya haritada bir araca tıkla.' };
+  const a = v.advisoryAction;
+  if (!a) return { cls: 'none', title: 'Öneri yok',
+    hint: 'Işık uzakta ya da önünde başka araç var; normal sürüşe devam et.' };
+  switch (a) {
+    case 'DECELERATE_GLIDE':
+      return { cls: 'glide', title: `Hafifçe yavaşla: ${Math.round(v.recommendedSpeedKmh)} km/h`,
+        hint: 'Bu hızla süzülürsen ışığa yeşilken, durmadan ulaşırsın.' };
+    case 'CRUISE_GREEN':
+      return { cls: 'go', title: 'Yeşil: hızını koru', hint: 'Işık yeşil ya da hemen yeşile dönecek.' };
+    case 'MAINTAIN':
+      return { cls: 'go', title: 'Hızını koru', hint: 'Mevcut hızla ışığa yeşilken varırsın.' };
+    default: // STOP_REQUIRED
+      return { cls: 'none', title: 'Öneri yok',
+        hint: 'Kırmızı çok uzun ya da önünde kuyruk var; kırmızıda durman muhtemel.' };
+  }
+}
+
+function pushHistory(hist, t, speed, rec, max = 120) {
+  if (hist.length && hist[hist.length - 1].t === t) return hist; // aynı simülasyon saniyesi
+  hist.push({ t, speed, rec });
+  while (hist.length > max) hist.shift();
+  return hist;
+}
+
+// ---------- Uygulama ----------
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  const map = L.map('map').setView([37.8715, 32.4846], 16);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+
+  const tlsMarkers = {}, vehMarkers = {};
+  let selectedId = null, hist = [], lastLights = {};
+
+  function select(id) {
+    selectedId = id || null;
+    hist = [];
+    location.hash = id ? 'veh=' + encodeURIComponent(id) : '';
+    $('vehInput').value = id || '';
+  }
+  function fromHash() {
+    const m = location.hash.match(/veh=([^&]+)/);
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+  $('vehBtn').onclick = () => select($('vehInput').value.trim());
+  $('vehInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('vehBtn').click(); });
+  window.addEventListener('hashchange', () => { const h = fromHash(); if (h !== selectedId) select(h); });
+  select(fromHash());
+
+  function drawChart() {
+    const c = $('chart'), g = c.getContext('2d'), W = c.width, H = c.height;
+    g.clearRect(0, 0, W, H);
+    g.strokeStyle = '#2a3a4d'; g.lineWidth = 1; g.fillStyle = '#8a9bb0'; g.font = '18px system-ui';
+    const maxV = 60;
+    for (const v of [0, 20, 40, 60]) {
+      const y = H - 20 - (v / maxV) * (H - 30);
+      g.beginPath(); g.moveTo(34, y); g.lineTo(W, y); g.stroke(); g.fillText(String(v), 2, y + 6);
+    }
+    if (hist.length < 2) return;
+    const t0 = hist[0].t, t1 = hist[hist.length - 1].t, span = Math.max(1, t1 - t0);
+    const X = t => 34 + ((t - t0) / span) * (W - 38);
+    const Y = v => H - 20 - (Math.min(v, maxV) / maxV) * (H - 30);
+    const line = (key, color, width) => {
+      g.strokeStyle = color; g.lineWidth = width; g.beginPath(); let pen = false;
+      for (const h of hist) {
+        const v = h[key];
+        if (v == null) { pen = false; continue; }
+        if (!pen) { g.moveTo(X(h.t), Y(v)); pen = true; } else g.lineTo(X(h.t), Y(v));
+      }
+      g.stroke();
+    };
+    line('rec', '#3498db', 4);
+    line('speed', '#e8eef5', 3);
+  }
+
+  function update(data) {
+    $('mode').textContent = data.glosaEnabled ? 'GLOSA açık' : 'GLOSA kapalı (baseline)';
+    $('mode').className = 'badge ' + (data.glosaEnabled ? 'on' : 'off');
+
+    const lights = {};
+    for (const tl of data.trafficLights || []) lights[tl.tlsId] = tl;
+    lastLights = lights;
+    for (const tl of data.trafficLights || []) {
+      const green = /[Gg]/.test(tl.rygState || '');
+      const color = green ? '#2ecc71' : '#e74c3c';
+      if (!tlsMarkers[tl.tlsId]) tlsMarkers[tl.tlsId] = L.circleMarker([tl.lat, tl.lon], { radius: 9, weight: 2, fillOpacity: 0.85 }).addTo(map);
+      tlsMarkers[tl.tlsId].setStyle({ color, fillColor: color });
+    }
+
+    const seen = new Set();
+    let user = null;
+    for (const v of data.vehicles || []) {
+      seen.add(v.vehicleId);
+      const isSel = v.vehicleId === selectedId;
+      if (isSel) user = v;
+      if (!vehMarkers[v.vehicleId]) {
+        const m = L.circleMarker([v.lat, v.lon], { radius: 4, weight: 1 }).addTo(map);
+        m.on('click', () => select(v.vehicleId));
+        vehMarkers[v.vehicleId] = m;
+      }
+      vehMarkers[v.vehicleId].setLatLng([v.lat, v.lon]).setStyle(isSel
+        ? { radius: 9, color: '#ffffff', fillColor: '#3498db', fillOpacity: 1, weight: 3 }
+        : { radius: 4, color: '#8a9bb0', fillColor: '#8a9bb0', fillOpacity: 0.6, weight: 1 });
+      if (isSel) vehMarkers[v.vehicleId].bringToFront();
+    }
+    for (const id of Object.keys(vehMarkers)) if (!seen.has(id)) { map.removeLayer(vehMarkers[id]); delete vehMarkers[id]; }
+
+    if (!selectedId) { $('vehStatus').textContent = ''; return renderIdle(); }
+    if (!user) {
+      $('vehStatus').textContent = hist.length ? 'Araç yolculuğunu tamamladı.' : 'Bu kimlikte araç şu an yok (henüz başlamamış olabilir).';
+      return drawChart();
+    }
+    $('vehStatus').textContent = `Araç ${user.vehicleId} takip ediliyor`;
+    map.panTo([user.lat, user.lon], { animate: true, duration: 0.3 });
+
+    const tls = user.targetTlsId ? lights[user.targetTlsId] : null;
+    let dist = user.distanceToTlsM;
+    if (dist == null && tls) dist = haversineM(user.lat, user.lon, tls.lat, tls.lon);
+    $('dist').textContent = dist == null ? '—' : Math.round(dist);
+    const ch = user.targetLightState || (tls ? (/[Gg]/.test(tls.rygState) ? 'G' : 'r') : '');
+    $('dot').className = 'dot ' + lightClass(ch);
+    let lt = tls ? 'Sıradaki ışık: ' + (lightClass(ch) === 'G' ? 'yeşil' : lightClass(ch) === 'y' ? 'sarı' : 'kırmızı') : 'Önünde ışık yok';
+    if (user.predictedTtgSec != null && user.predictedTtgSec > 0 && lightClass(ch) !== 'G')
+      lt += ` · tahmini yeşile ~${Math.round(user.predictedTtgSec)} sn`;
+    $('lightTxt').textContent = lt;
+
+    $('speed').textContent = Math.round(user.currentSpeedKmh);
+    const showRec = user.advisoryAction === 'DECELERATE_GLIDE' && user.recommendedSpeedKmh != null;
+    $('rec').textContent = showRec ? Math.round(user.recommendedSpeedKmh) : '—';
+    const adv = describeAdvice(user);
+    $('advice').className = 'card advice ' + adv.cls;
+    $('advTitle').textContent = adv.title;
+    $('advHint').textContent = adv.hint;
+
+    pushHistory(hist, data.simTime, user.currentSpeedKmh, showRec ? user.recommendedSpeedKmh : null);
+    drawChart();
+  }
+
+  function renderIdle() {
+    const adv = describeAdvice(null);
+    $('advice').className = 'card advice ' + adv.cls;
+    $('advTitle').textContent = adv.title; $('advHint').textContent = adv.hint;
+    $('dist').textContent = '—'; $('speed').textContent = '—'; $('rec').textContent = '—';
+    $('dot').className = 'dot'; $('lightTxt').textContent = '—';
+    drawChart();
+  }
+
+  async function poll() {
+    try {
+      const r = await fetch('/api/simulation/state', { cache: 'no-store' });
+      if (r.ok) update(await r.json());
+    } catch (e) { $('mode').textContent = 'API bağlantısı yok'; $('mode').className = 'badge off'; }
+    setTimeout(poll, 400);
+  }
+  poll();
+}
+if (typeof module !== 'undefined') module.exports = { haversineM, lightClass, describeAdvice, pushHistory };
+</script>
+</body>
+</html>

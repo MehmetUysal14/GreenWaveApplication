@@ -1,8 +1,3 @@
-"""SUMO kurulumunu bulur ve `import traci` için yolu hazırlar.
-
-Önceden collect_data.py, closed_loop_experiment.py ve multi_seed_glosa_eval.py
-içinde kopyalanmış olan kurulum arama kodunun tek yerde toplanmış hali.
-"""
 from __future__ import annotations
 
 import os

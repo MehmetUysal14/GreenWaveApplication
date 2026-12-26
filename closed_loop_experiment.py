@@ -11,7 +11,7 @@ possible_sumo_homes = [
     r"C:\Program Files\SUMO"
 ]
 
-SUMO_BIN = shutil.which("sumo-gui")  # Görsel takip için sumo-gui (hızlı deney için 'sumo' yapabilirsiniz)
+SUMO_BIN = shutil.which("sumo-gui")
 SUMO_HOME_DIR = None
 for path in possible_sumo_homes:
     if path and os.path.exists(os.path.join(path, "bin", "sumo-gui.exe")):
@@ -29,10 +29,10 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 SUMO_CFG = os.path.join(SCRIPT_DIR, "osm.sumocfg")
 API_BASE_URL = "http://localhost:5050/api"
 
-GLOSA_ACTIVATION_DIST = 150.0  # Kavşağa 250m kala GLOSA devreye girer
+GLOSA_ACTIVATION_DIST = 150.0
 TEST_SEED = 999
 TEST_SCALE = 1.2
-MAX_STEPS = 1200  # 20 dakikalık karşılaştırmalı deney
+MAX_STEPS = 1200
 
 def run_experiment(glosa_enabled: bool):
     mode_name = "GLOSA AKTİF" if glosa_enabled else "BASELINE (GLOSA KAPALI)"
@@ -47,7 +47,6 @@ def run_experiment(glosa_enabled: bool):
     ]
     traci.start(sumo_cmd)
 
-    # TLS koordinatlarını ve kontrol ettiği şeritleri hazırla
     tls_coords = {}
     tls_lanes = {}
     for tls_id in traci.trafficlight.getIDList():
@@ -62,7 +61,6 @@ def run_experiment(glosa_enabled: bool):
                 lane_map.setdefault(in_lane, []).append(idx)
         tls_lanes[tls_id] = lane_map
 
-        # Junction ID yerine ışığın bağlı olduğu şeridin kavşak ucundaki (son) koordinatını al
         if first_lane:
             shape = traci.lane.getShape(first_lane)
             j_x, j_y = shape[-1]
@@ -89,7 +87,6 @@ def run_experiment(glosa_enabled: bool):
         traci.simulationStep()
         sim_time = traci.simulation.getTime()
 
-        # 1. Faz sürelerini ve kavşak baskılarını güncelle
         tls_snapshots = []
         junction_pressure = {}
         for tls_id, lanes in tls_lanes.items():
@@ -113,12 +110,10 @@ def run_experiment(glosa_enabled: bool):
                 "currentPhase": cur_phase, "rygState": ryg
             })
 
-        # 2. Araçları tara, GLOSA kapsamındakileri C# API batch listesine ekle
-        # 2. Araçları tara, her şeritteki en öndeki (lider) aracı bul
         active_vehicles = traci.vehicle.getIDList()
         glosa_requests = []
         veh_meta = {}
-        lane_leaders = {}  # {lane_id: (en_kucuk_dist, veh_id)}
+        lane_leaders = {}
 
         for veh_id in active_vehicles:
             speed = traci.vehicle.getSpeed(veh_id)
@@ -141,11 +136,9 @@ def run_experiment(glosa_enabled: bool):
             if next_tls_list:
                 tls_id, tls_link_idx, dist, state_char = next_tls_list[0]
                 if dist <= GLOSA_ACTIVATION_DIST:
-                    # Bu şeritte kavşağa daha yakın başka bir araç yoksa lider olarak kaydet
                     if lane_id not in lane_leaders or dist < lane_leaders[lane_id][0]:
                         lane_leaders[lane_id] = (dist, veh_id)
 
-        # Sadece şeridin lider aracını (veya önü açık araçları) GLOSA API'ye gönder
         for veh_id, meta in veh_meta.items():
             next_tls_list = meta["next_tls"]
             lane_id = meta["lane_id"]
@@ -179,10 +172,8 @@ def run_experiment(glosa_enabled: bool):
                         "isCurrentlyGreen": state_char in ('G', 'g')
                     })
             elif glosa_enabled:
-                # Lider olmayan takipçi araçlar kendi güvenli takip mesafesiyle ilerlesin
                 traci.vehicle.setSpeed(veh_id, -1)
 
-        # 3. C# ONNX API'den toplu hız önerisi al ve GLOSA aktifse araca uygula
         advisories = {}
         if glosa_requests:
             try:
@@ -192,16 +183,13 @@ def run_experiment(glosa_enabled: bool):
                         advisories[item["vehicleId"]] = item
                         if glosa_enabled:
                             action = item["advisoryAction"]
-                            # closed_loop_experiment.py içinde setSpeed yerine yumuşak geçiş:
                             if action in ("DECELERATE_GLIDE", "MAINTAIN", "CRUISE_GREEN"):
-                                # Hedef hıza 3 saniyelik yumuşak ivme profiliyle geçiş yap (yakıt tasarrufu sağlar)
                                 traci.vehicle.slowDown(item["vehicleId"], item["recommendedSpeedMps"], 1.5)
                             else:
                                 traci.vehicle.setSpeed(item["vehicleId"], -1)
             except requests.RequestException:
                 pass
 
-        # 4. Canlı harita ön yüzü için State Provider'ı güncelle
         veh_snapshots = []
         for veh_id, meta in veh_meta.items():
             adv = advisories.get(veh_id)

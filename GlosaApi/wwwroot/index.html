@@ -26,7 +26,6 @@
 
     <script>
         const map = L.map('map').setView([37.8715, 32.4846], 15);
-        // API Key gerektirmeyen standart OpenStreetMap katmanı
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '&copy; OpenStreetMap contributors'
@@ -38,11 +37,11 @@
 
         function getVehicleColor(action) {
             switch (action) {
-                case 'DECELERATE_GLIDE': return '#38bdf8'; // Mavi: Süzülme önerisi aktif
+                case 'DECELERATE_GLIDE': return '#38bdf8';
                 case 'CRUISE_GREEN':
-                case 'MAINTAIN': return '#22c55e';         // Yeşil: Durmadan geçiş
-                case 'STOP_REQUIRED': return '#ef4444';    // Kırmızı: Durma kaçınılmaz
-                default: return '#9ca3af';                 // Gri: GLOSA etki alanı dışı
+                case 'MAINTAIN': return '#22c55e';
+                case 'STOP_REQUIRED': return '#ef4444';
+                default: return '#9ca3af';
             }
         }
 

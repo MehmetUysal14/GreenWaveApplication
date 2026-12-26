@@ -1,13 +1,3 @@
-"""Çoklu seed GLOSA değerlendirmesi: araç başına, eşleştirilmiş ölçüm.
-
-Kullanım (C# API çalışırken):
-    python evaluate.py                               # 5 test seed'i, %20 penetrasyon
-    python evaluate.py --seeds 505 606 707 808 909 1010 1111 1212
-    python evaluate.py --penetration 0.5 --reuse     # baseline dosyalarını yeniden kullan
-    python evaluate.py --aa-test                     # düzenek doğrulaması (API gerekmez)
-
-Çıktılar `results/` altında: tripinfo dosyaları, per_seed.csv, summary.csv.
-"""
 from __future__ import annotations
 
 import argparse
@@ -37,7 +27,6 @@ def _paths(out_dir: str, seed: int, scale: float, pen: float, tag: str = "") -> 
 
 
 def aa_test(args) -> None:
-    """GLOSA kapalı iki özdeş koşu: araç başına fark TAM sıfır olmalı."""
     seed = args.seeds[0]
     a = os.path.join(args.out_dir, "aa_a.xml")
     b = os.path.join(args.out_dir, "aa_b.xml")

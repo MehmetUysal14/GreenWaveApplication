@@ -1,9 +1,3 @@
-"""Tek bir SUMO koşusu: baseline veya GLOSA. Ölçümü SUMO'nun tripinfo çıktısına bırakır.
-
-closed_loop_experiment.py ve multi_seed_glosa_eval.py içindeki kopya mantığın
-yerine geçer. Davranış (lider araç seçimi, 150 m bölge, slowDown) önceki
-multi_seed_glosa_eval.py ile aynıdır; yalnızca ölçüm ve donanım ataması değişti.
-"""
 from __future__ import annotations
 
 import json
@@ -36,11 +30,6 @@ class GlosaParams:
 
 
 def episode_done(tripinfo_path: str) -> bool:
-    """Koşu yalnızca meta.json yazıldıysa tamamlanmıştır (en son yazılan dosya bu).
-
-    tripinfo dosyası SUMO başlar başlamaz oluşur; yarıda kesilen bir koşudan
-    kalan dosya "tamamlandı" sayılmamalı.
-    """
     p = os.path.abspath(tripinfo_path)
     return os.path.exists(p) and os.path.exists(p + ".meta.json")
 
@@ -74,7 +63,6 @@ def run_episode(
     gui: bool = False,
     max_sim_time: float = 7200.0,
 ) -> dict:
-    """Koşuyu bitirir, tripinfo ve <tripinfo>.meta.json yazar, meta sözlüğünü döndürür."""
     params = params or GlosaParams()
     extras: dict = {}
     if params.min_eco_kmh is not None:
@@ -156,7 +144,6 @@ def run_episode(
                     th += traci.lane.getLastStepHaltingNumber(lid)
                 pressure[tls_id] = (tv, th, cur)
 
-            # 1. geçiş: her şeridin kavşağa en yakın aracı (donanımlı olsun olmasın)
             info, leaders = {}, {}
             for vid in traci.vehicle.getIDList():
                 nxt = traci.vehicle.getNextTLS(vid)
@@ -167,7 +154,6 @@ def run_episode(
                     if lane_id not in leaders or dist < leaders[lane_id][0]:
                         leaders[lane_id] = (dist, vid)
 
-            # 2. geçiş: yalnızca donanımlı ve şerit lideri araçlar için istek
             requests_batch = []
             for vid, (lane_id, nxt) in info.items():
                 if not equipped(vid):

@@ -1,15 +1,3 @@
-"""Yeşile kalan süre modeli: yoğunluk dengeli bölme, baseline'lar, ölçek bazlı rapor.
-
-Önceki sürümün sorunu: koşular ölçek sıralı numaralandığı için run_id'ye göre
-%70/15/15 bölme, test kümesini yalnızca ölçek 1.8 koşularından oluşturuyordu ve
-eğitimde 1.8 hiç yoktu. Burada bölme seed'e göre yapılır: her yoğunluk seviyesi
-hem eğitimde, hem doğrulamada, hem testte bulunur.
-
-Kullanım:
-    python train_model.py                    # seed bazlı bölme + ONNX dışa aktarma
-    python train_model.py --split legacy     # eski bölme (karşılaştırma için)
-    python train_model.py --no-onnx          # yalnızca değerlendir
-"""
 from __future__ import annotations
 
 import argparse

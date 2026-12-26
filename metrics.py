@@ -1,15 +1,3 @@
-"""Araç başına ölçüm ve eşleştirilmiş (paired) GLOSA karşılaştırması.
-
-Neden bu modül var?
-- Eski metrik her adımda `getWaitingTime` topluyordu. Bu değer aracın o anki
-  kesintisiz bekleme süresi olduğundan toplam, bekleme süresinin karesiyle
-  orantılı büyüyordu ve tek bir uzun bekleme sonucu domine ediyordu.
-- Burada SUMO'nun `tripinfo` çıktısı kullanılır: seferini tamamlayan her araç
-  için bir satır (süre, bekleme, zaman kaybı, durma sayısı, yakıt).
-- Karşılaştırma aynı seed'de, aynı araç kimliği üzerinden yapılır.
-
-Kazanç tanımı: gain = baseline - glosa  (pozitif = GLOSA daha iyi).
-"""
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
@@ -34,23 +22,11 @@ GROUPS = ("all", "equipped", "others")
 
 
 def is_equipped(seed: int, veh_id: str, penetration: float) -> bool:
-    """Aracın GLOSA kullanıcısı olup olmadığı: yalnızca (seed, araç kimliği)'ne bağlı.
-
-    Eski kodda donanım ataması, aracın ilk görüldüğü sıraya göre rng'den
-    çekiliyordu. Baseline ve GLOSA koşularında araçlar farklı sırada
-    göründüğünde seçilen küme de farklı olabilirdi. Kimlik tabanlı hash bu
-    sorunu ortadan kaldırır: aynı araç her koşuda aynı gruba düşer.
-    """
     h = zlib.crc32(f"{seed}:{veh_id}".encode("utf-8")) / 2**32
     return h < penetration
 
 
 def load_tripinfo(path: str) -> pd.DataFrame:
-    """tripinfo XML -> araç başına bir satır.
-
-    Yakıt için SUMO'yu `--device.emissions.probability 1` ile çalıştırmak gerekir
-    (her tripinfo kaydına <emissions fuel_abs=.../> alt elemanı eklenir, mg).
-    """
     rows = []
     for _, el in ET.iterparse(path, events=("end",)):
         if el.tag != "tripinfo":
@@ -111,7 +87,6 @@ def _group_mask(m: pd.DataFrame, group: str) -> pd.Series:
 
 
 def summarize_pairs(m: pd.DataFrame, n_boot: int = 2000, rng_seed: int = 0) -> pd.DataFrame:
-    """Gruplara (all/equipped/others) ve metriklere göre özet satırları."""
     rng = np.random.default_rng(rng_seed)
     out = []
     for group in GROUPS:
@@ -145,7 +120,6 @@ def summarize_pairs(m: pd.DataFrame, n_boot: int = 2000, rng_seed: int = 0) -> p
 
 
 def aggregate_over_seeds(per_seed: pd.DataFrame) -> pd.DataFrame:
-    """Seed'ler arası özet: yüzde kazancın ortalaması, std, %95 t-güven aralığı."""
     rows = []
     for (group, metric), s in per_seed.groupby(["group", "metric"]):
         x = s["gain_pct"].dropna().to_numpy()

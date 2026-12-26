@@ -1,16 +1,3 @@
-"""GLOSA parametre taraması: AYAR seed'lerinde çalışır, test seed'lerine dokunmaz.
-
-Örnek (C# API açık, motor parametreleri destekleniyorsa):
-    python sweep.py --seeds 11 22 33 44 55 66 --apply-actions DECELERATE_GLIDE ^
-        --grid activation_dist=150,250 min_eco_kmh=35,25
-
-Her kombinasyon için tüm seed'ler koşulur; baseline her seed için bir kez koşulur.
-Çıktı: results_sweep/sweep_results.csv ve ekrana özet tablo.
-
-UYARI: ASP.NET varsayılan olarak bilinmeyen JSON alanlarını sessizce yok sayar.
-C# tarafı min_eco_kmh / buffer / max_lane_veh'i okumuyorsa tarama hiçbir şeyi
-değiştirmez. Bu yüzden başlangıçta duyarlılık kontrolü yapılır.
-"""
 from __future__ import annotations
 
 import argparse

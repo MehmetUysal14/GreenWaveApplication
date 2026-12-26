@@ -29,11 +29,9 @@ public class SpatInferenceService : IDisposable
         if (req.IsCurrentlyGreen)
             return 0.0;
 
-        // Bilinmeyen ID gelirse -1.0 (LightGBM/pandas missing code davranışı)
         float tlsCode = _mapping.TlsToCode.TryGetValue(req.TlsId, out var tCode) ? tCode : -1f;
         float laneCode = _mapping.LaneToCode.TryGetValue(req.LaneId, out var lCode) ? lCode : -1f;
 
-        // Sıralama train_model.py içindeki feature_cols ile birebir aynı olmalıdır
         float[] inputData =
         [
             tlsCode,
@@ -57,7 +55,6 @@ public class SpatInferenceService : IDisposable
         using var results = _session.Run(inputs);
         var predictedSeconds = results.First().AsEnumerable<float>().First();
 
-        // Negatif tahminleri 0'a sabitle
         return Math.Max(0.0, Math.Round(predictedSeconds, 2));
     }
 

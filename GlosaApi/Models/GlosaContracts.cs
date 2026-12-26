@@ -2,7 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace GlosaApi.Models;
 
-// TraCI'den veya simülasyondan gelen anlık araç + kavşak telemetrisi
 public record GlosaRequest(
     string VehicleId,
     string TlsId,
@@ -19,24 +18,20 @@ public record GlosaRequest(
     int CompetingVehCount,
     int CompetingHaltingCount,
     bool IsCurrentlyGreen,
-    // --- YENİ: isteğe bağlı motor parametreleri (parametre taraması için) ---
-    // Gönderilmezse (null) motorun varsayılan değerleri kullanılır.
     double? MinEcoSpeedMps = null,
     double? SafetyBufferSec = null,
     int? MaxLaneVehCount = null
 );
 
-// Ön yüze ve TraCI kapalı döngüsüne dönen hız önerisi yanıtı
 public record GlosaResponse(
     string VehicleId,
     string TlsId,
     double PredictedTimeToGreenSec,
     double RecommendedSpeedMps,
     double RecommendedSpeedKmh,
-    string AdvisoryAction // "MAINTAIN", "DECELERATE_GLIDE", "STOP_REQUIRED", "CRUISE_GREEN"
+    string AdvisoryAction
 );
 
-// Python tarafında üretilen model_mapping.json şeması
 public class ModelMapping
 {
     [JsonPropertyName("features")]

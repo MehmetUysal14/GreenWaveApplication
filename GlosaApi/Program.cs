@@ -17,7 +17,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 app.UseCors();
-app.UseStaticFiles(); // wwwroot/index.html harita arayüzünü sunar
+app.UseStaticFiles();
 
 app.UseSwagger();
 app.UseSwaggerUI();
@@ -46,14 +46,12 @@ app.MapPost("/api/glosa/advise-batch", (
     return Results.Ok(responses);
 });
 
-// TraCI'nin her adımda anlık harita/araç verisini ittiği uç nokta
 app.MapPost("/api/simulation/state", (SimulationSnapshot snapshot, SimulationStateProvider stateProvider) =>
 {
     stateProvider.UpdateSnapshot(snapshot);
     return Results.Ok();
 });
 
-// Harita ön yüzünün (index.html) canlı veriyi okuduğu uç nokta
 app.MapGet("/api/simulation/state", (SimulationStateProvider stateProvider) =>
 {
     return Results.Ok(stateProvider.GetLatestSnapshot());

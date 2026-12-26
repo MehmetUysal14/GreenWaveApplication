@@ -3,7 +3,6 @@ import sys
 import shutil
 import csv
 
-# 1. Olası SUMO kurulum dizinlerini otomatik kontrol et
 possible_sumo_homes = [
     os.environ.get("SUMO_HOME", ""),
     r"C:\Program Files\Eclipse\Sumo",
@@ -12,7 +11,7 @@ possible_sumo_homes = [
     r"C:\Program Files\SUMO"
 ]
 
-SUMO_BIN = shutil.which("sumo")  # Önce sistem PATH'inde ara
+SUMO_BIN = shutil.which("sumo")
 SUMO_HOME_DIR = None
 
 for path in possible_sumo_homes:
@@ -25,7 +24,6 @@ for path in possible_sumo_homes:
 if not SUMO_BIN or not SUMO_HOME_DIR:
     sys.exit("HATA: sumo.exe bulunamadı! Lütfen SUMO kurulum yolunu kontrol edin.")
 
-# Güncel SUMO tools yolunu ekle
 os.environ["SUMO_HOME"] = SUMO_HOME_DIR
 sys.path.append(os.path.join(SUMO_HOME_DIR, "tools"))
 
@@ -54,7 +52,6 @@ def get_controlled_lanes_mapping():
     return tls_map
 
 def clean_incomplete_last_run(csv_path, last_completed_run):
-    """Yarıda kesilen koşuya ait satırları temizler, tamamlanmış koşuları korur."""
     if not os.path.exists(csv_path):
         return
     temp_path = csv_path + ".tmp"
@@ -142,7 +139,6 @@ def run_simulation(run_id, scale, seed, writer):
     print(f"Tamamlandı -> Run: {run_id} | Scale: {scale} | Seed: {seed} | Süre: {step}s")
 
 def main():
-    # Son eksiksiz biten koşu numarası (Terminal çıktınızda Run: 7 tamamlanmıştı)
     LAST_COMPLETED_RUN = 7
 
     if os.path.exists(OUTPUT_CSV) and LAST_COMPLETED_RUN > 0:
