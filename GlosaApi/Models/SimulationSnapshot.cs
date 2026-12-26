@@ -8,7 +8,9 @@ public record VehicleTelemetryDto(
     double? RecommendedSpeedKmh,
     string? AdvisoryAction,
     string? TargetTlsId,
-    double? PredictedTtgSec
+    double? PredictedTtgSec,
+    double? DistanceToTlsM = null,
+    string? TargetLightState = null
 );
 
 public record TrafficLightStateDto(
