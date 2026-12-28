@@ -17,7 +17,7 @@ REPORT_PATH = os.path.join(SCRIPT_DIR, "model_report.json")
 
 VAL_SEEDS = {303}
 TEST_SEEDS = {404}
-MAX_TTG = 120  # sn: bundan uzak yeşiller etiketlenmez
+MAX_TTG = 120
 
 FEATURES = [
     "tls_code", "lane_code", "current_phase", "phase_elapsed_sec",
@@ -27,7 +27,6 @@ FEATURES = [
 
 
 def compute_time_to_green(df: pd.DataFrame) -> pd.DataFrame:
-    """(run_id, tls_id, lane_id) başına gelecekteki ilk yeşile kalan süre."""
     df = df.sort_values(["run_id", "tls_id", "lane_id", "sim_time"]).reset_index(drop=True)
     df["next_green_time"] = np.where(df["is_green"] == 1, df["sim_time"], np.nan)
     df["next_green_time"] = df.groupby(["run_id", "tls_id", "lane_id"])["next_green_time"].bfill()
@@ -61,7 +60,6 @@ def scores(y, p) -> dict:
 
 
 def lookup_baseline(train: pd.DataFrame, test: pd.DataFrame) -> np.ndarray:
-    """(tls, faz, geçen süre) bazında eğitim medyanı: basit tablo baseline'ı."""
     keys = ["tls_code", "current_phase", "phase_elapsed_sec"]
     table = train.groupby(keys)["time_to_green"].median().rename("pred").reset_index()
     merged = test[keys].merge(table, on=keys, how="left")

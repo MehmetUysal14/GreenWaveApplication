@@ -11,7 +11,6 @@ from metrics import (
 
 
 def _write_tripinfo(path, rows):
-    """rows: (id, depart, duration, waiting, loss, wcount, fuel_mg)"""
     lines = ['<?xml version="1.0"?>', "<tripinfos>"]
     for vid, dep, dur, wait, loss, wc, fuel in rows:
         lines.append(

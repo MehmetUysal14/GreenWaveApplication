@@ -7,15 +7,14 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-FUEL_MG_PER_L = 740_000.0  # 740 g/L benzin yoğunluğu -> mg başına litre
+FUEL_MG_PER_L = 740_000.0
 
-# metrik -> "berabere" sayılacak mutlak fark
 METRICS: dict[str, float] = {
-    "waiting_time": 1.0,  # sn
-    "time_loss": 1.0,     # sn
-    "duration": 1.0,      # sn
-    "stops": 0.5,         # adet
-    "fuel_l": 5e-4,       # litre
+    "waiting_time": 1.0,
+    "time_loss": 1.0,
+    "duration": 1.0,
+    "stops": 0.5,
+    "fuel_l": 5e-4,
 }
 
 GROUPS = ("all", "equipped", "others")
@@ -31,7 +30,7 @@ def load_tripinfo(path: str) -> pd.DataFrame:
     for _, el in ET.iterparse(path, events=("end",)):
         if el.tag != "tripinfo":
             continue
-        if el.get("vaporized"):  # yoldan silinen araç, seferi tamamlamadı
+        if el.get("vaporized"):
             el.clear()
             continue
         em = el.find("emissions")
@@ -66,7 +65,6 @@ def paired_frame(
     penetration: float,
     depart_before: float | None = None,
 ) -> pd.DataFrame:
-    """Her iki koşuda da seferini tamamlayan araçların birleşik tablosu."""
     m = base.merge(glosa, on="id", suffixes=("_base", "_glosa"), how="inner")
     if depart_before is not None:
         m = m[m["depart_base"] < depart_before].copy()

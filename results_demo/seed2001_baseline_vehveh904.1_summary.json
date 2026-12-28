@@ -1,0 +1,21 @@
+{
+  "seed": 2001,
+  "vehicle": "veh904.1",
+  "mode": "baseline",
+  "scale": 1.2,
+  "counters": {
+    "requests": 0,
+    "api_errors": 0,
+    "applied_steps": 0,
+    "push_errors": 0
+  },
+  "actions": {},
+  "trace_steps": 224,
+  "trip": {
+    "duration": 224.0,
+    "waiting_time": 49.0,
+    "time_loss": 126.65,
+    "stops": 5.0,
+    "fuel_l": 0.4378595
+  }
+}

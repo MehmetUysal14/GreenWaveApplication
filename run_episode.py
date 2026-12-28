@@ -18,15 +18,15 @@ APPLY_ACTIONS = ("DECELERATE_GLIDE", "MAINTAIN", "CRUISE_GREEN")
 
 @dataclass
 class GlosaParams:
-    activation_dist: float = 150.0   # kavşağa bu kadar kala devreye girer (m)
-    slowdown_sec: float = 0.5        # slowDown süresi (sn)
+    activation_dist: float = 150.0
+    slowdown_sec: float = 0.5
     api_url: str = "http://localhost:5050/api"
-    api_timeout: float = 3.0         # ilk çağrıdaki JIT/ısınma gecikmesi için 1 sn yetmiyordu
-    apply_actions: tuple = APPLY_ACTIONS  # hangi aksiyonlar araca uygulansın (ablasyon için)
-    # C# motoru için isteğe bağlı geçersiz kılmalar (None = API varsayılanı):
-    min_eco_kmh: float | None = None       # önerilebilecek en düşük hız
-    safety_buffer_sec: float | None = None  # tahmine eklenen güvenlik tamponu
-    max_lane_veh: int | None = None        # şeritte bu kadardan fazla araç varsa öneri verme
+    api_timeout: float = 3.0
+    apply_actions: tuple = APPLY_ACTIONS
+    min_eco_kmh: float | None = None
+    safety_buffer_sec: float | None = None
+    max_lane_veh: int | None = None
+    allow_acceleration: bool | None = None
 
 
 def episode_done(tripinfo_path: str) -> bool:
@@ -62,6 +62,7 @@ def run_episode(
     params: GlosaParams | None = None,
     gui: bool = False,
     max_sim_time: float = 7200.0,
+    log_per_vehicle: bool = False,
 ) -> dict:
     params = params or GlosaParams()
     extras: dict = {}
@@ -71,15 +72,17 @@ def run_episode(
         extras["safetyBufferSec"] = params.safety_buffer_sec
     if params.max_lane_veh is not None:
         extras["maxLaneVehCount"] = params.max_lane_veh
+    if params.allow_acceleration is not None:
+        extras["allowAcceleration"] = params.allow_acceleration
     binary, _ = find_sumo(gui)
-    import traci  # find_sumo yolu eklediği için burada import ediliyor
+    import traci
 
     if glosa_enabled:
         _check_api(params)
 
     tripinfo_path = os.path.abspath(tripinfo_path)
     os.makedirs(os.path.dirname(tripinfo_path), exist_ok=True)
-    _remove_stale(tripinfo_path)  # yarım kalmış önceki koşunun artıkları
+    _remove_stale(tripinfo_path)
 
     cmd = [
         binary, "-c", SUMO_CFG,
@@ -102,6 +105,7 @@ def run_episode(
         "requests": 0, "advised_vehicles": 0, "end_time": None,
     }
     advised: set[str] = set()
+    per_vehicle: dict[str, dict] = {}
     equipped_cache: dict[str, bool] = {}
 
     def equipped(vid: str) -> bool:
@@ -128,7 +132,7 @@ def run_episode(
         ):
             traci.simulationStep()
             if not glosa_enabled:
-                continue  # baseline: saf simülasyon
+                continue
 
             pressure: dict[str, tuple[int, int, int]] = {}
             for tls_id, lanes in tls_lanes.items():
@@ -201,6 +205,14 @@ def run_episode(
                     vid, action = item["vehicleId"], item["advisoryAction"]
                     meta["actions"][action] += 1
                     advised.add(vid)
+                    if log_per_vehicle:
+                        pv = per_vehicle.setdefault(
+                            vid, {"requests": 0, "glide": 0, "first_glide_t": None})
+                        pv["requests"] += 1
+                        if action == "DECELERATE_GLIDE":
+                            pv["glide"] += 1
+                            if pv["first_glide_t"] is None:
+                                pv["first_glide_t"] = traci.simulation.getTime()
                     if action in params.apply_actions:
                         traci.vehicle.slowDown(
                             vid, item["recommendedSpeedMps"], params.slowdown_sec
@@ -216,6 +228,8 @@ def run_episode(
 
     meta["advised_vehicles"] = len(advised)
     meta["actions"] = dict(meta["actions"])
+    if log_per_vehicle:
+        meta["per_vehicle"] = per_vehicle
     with open(tripinfo_path + ".meta.json", "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=2, ensure_ascii=False)
     return meta

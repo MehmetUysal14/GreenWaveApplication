@@ -20,7 +20,8 @@ public record GlosaRequest(
     bool IsCurrentlyGreen,
     double? MinEcoSpeedMps = null,
     double? SafetyBufferSec = null,
-    int? MaxLaneVehCount = null
+    int? MaxLaneVehCount = null,
+    bool? AllowAcceleration = null
 );
 
 public record GlosaResponse(

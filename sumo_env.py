@@ -16,7 +16,6 @@ _CANDIDATE_HOMES = [
 
 
 def find_sumo(gui: bool = False) -> tuple[str, str]:
-    """(çalıştırılabilir dosya, SUMO_HOME) döndürür ve traci yolunu ekler."""
     exe = "sumo-gui" if gui else "sumo"
 
     home = next(
@@ -38,7 +37,6 @@ def find_sumo(gui: bool = False) -> tuple[str, str]:
         )
 
     if home is None:
-        # PATH'te ikili dosya var ama SUMO_HOME yok: bin/'in üst klasörünü dene
         guess = os.path.dirname(os.path.dirname(os.path.abspath(binary)))
         if os.path.isdir(os.path.join(guess, "tools")):
             home = guess

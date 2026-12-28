@@ -16,6 +16,7 @@ public class GlosaAdvisoryEngine
         double minEco = req.MinEcoSpeedMps ?? MinEcoSpeedMps;
         double buffer = req.SafetyBufferSec ?? SafetyBufferSec;
         int maxVeh = req.MaxLaneVehCount ?? DefaultMaxLaneVehCount;
+        bool allowAccel = req.AllowAcceleration ?? true;
 
         if (req.LaneHaltingCount >= 1 || req.LaneVehCount > maxVeh)
         {
@@ -33,6 +34,11 @@ public class GlosaAdvisoryEngine
         if (targetSpeedMps >= maxSpeed)
         {
             return BuildResponse(req, predictedTtg, maxSpeed, "MAINTAIN");
+        }
+
+        if (!allowAccel && targetSpeedMps >= req.CurrentSpeedMps)
+        {
+            return BuildResponse(req, predictedTtg, req.CurrentSpeedMps, "MAINTAIN");
         }
 
         if (targetSpeedMps >= minEco)

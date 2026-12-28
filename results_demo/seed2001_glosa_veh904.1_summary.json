@@ -1,0 +1,14 @@
+{
+  "seed": 2001,
+  "vehicle": "904.1",
+  "mode": "glosa",
+  "scale": 1.2,
+  "counters": {
+    "requests": 0,
+    "api_errors": 0,
+    "applied_steps": 0,
+    "push_errors": 0
+  },
+  "actions": {},
+  "trace_steps": 0
+}

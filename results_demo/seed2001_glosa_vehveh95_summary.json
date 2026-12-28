@@ -1,0 +1,26 @@
+{
+  "seed": 2001,
+  "vehicle": "veh95",
+  "mode": "glosa",
+  "scale": 1.2,
+  "counters": {
+    "requests": 58,
+    "api_errors": 0,
+    "applied_steps": 7,
+    "push_errors": 0
+  },
+  "actions": {
+    "MAINTAIN": 4,
+    "CRUISE_GREEN": 30,
+    "DECELERATE_GLIDE": 7,
+    "STOP_REQUIRED": 17
+  },
+  "trace_steps": 188,
+  "trip": {
+    "duration": 188.0,
+    "waiting_time": 10.0,
+    "time_loss": 66.68,
+    "stops": 1.0,
+    "fuel_l": 0.4301161081081081
+  }
+}

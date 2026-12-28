@@ -15,7 +15,7 @@ from metrics import (
 )
 from run_episode import APPLY_ACTIONS, GlosaParams, episode_done, run_episode
 
-DEFAULT_SEEDS = [505, 606, 707, 808, 999]  # eğitimde (42-404) kullanılmayan seed'ler
+DEFAULT_SEEDS = [505, 606, 707, 808, 999]
 
 
 def _paths(out_dir: str, seed: int, scale: float, pen: float, tag: str = "") -> tuple[str, str]:
@@ -61,6 +61,7 @@ def main() -> None:
     ap.add_argument("--min-eco-kmh", type=float, default=None)
     ap.add_argument("--buffer-sec", type=float, default=None)
     ap.add_argument("--max-lane-veh", type=int, default=None)
+    ap.add_argument("--no-accel", action="store_true", help="hızlanma önerme (düzeltilmiş politika denemesi)")
     ap.add_argument("--tag", default="", help="dosya adına eklenir; farklı ayarların sonuçları karışmasın")
     args = ap.parse_args()
 
@@ -71,7 +72,8 @@ def main() -> None:
 
     params = GlosaParams(activation_dist=args.activation_dist, slowdown_sec=args.slowdown_sec,
                          apply_actions=tuple(args.apply_actions), min_eco_kmh=args.min_eco_kmh,
-                         safety_buffer_sec=args.buffer_sec, max_lane_veh=args.max_lane_veh)
+                         safety_buffer_sec=args.buffer_sec, max_lane_veh=args.max_lane_veh,
+                         allow_acceleration=False if args.no_accel else None)
     action_rows = []
     per_seed = []
     for seed in args.seeds:

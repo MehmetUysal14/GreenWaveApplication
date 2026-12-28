@@ -61,7 +61,6 @@ def _probe_requests(n: int = 400) -> list[dict]:
 
 
 def api_sensitivity_check(api_url: str, grid: dict[str, list]) -> None:
-    """Her motor parametresi için: değer değişince aksiyon dağılımı değişiyor mu?"""
     base = _probe_requests()
 
     def dist(extra: dict) -> dict:

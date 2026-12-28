@@ -5,7 +5,6 @@ import xml.etree.ElementTree as ET
 def convert_tls_to_actuated():
     script_dir = os.path.dirname(os.path.abspath(__file__))
     
-    # Klasördeki ağ dosyasını otomatik tespit et (.net.xml.gz veya .net.xml)
     gz_path = os.path.join(script_dir, "osm.net.xml.gz")
     xml_path = os.path.join(script_dir, "osm.net.xml")
     output_file = os.path.join(script_dir, "osm_actuated.net.xml")
